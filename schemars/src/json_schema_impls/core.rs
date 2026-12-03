@@ -25,6 +25,7 @@ impl<T: JsonSchema> JsonSchema for Option<T> {
     }
 
     fn _schemars_private_non_optional_json_schema(generator: &mut SchemaGenerator) -> Schema {
+        #[allow(clippy::used_underscore_items)]
         T::_schemars_private_non_optional_json_schema(generator)
     }
 
