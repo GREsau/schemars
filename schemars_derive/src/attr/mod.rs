@@ -40,6 +40,30 @@ impl Attrs {
             .populate(attrs, "schemars", false, errors)
             .populate(attrs, "serde", true, errors);
 
+        // `#[schemars08(crate = "...")]` is read only by this derive, so a
+        // type that also derives a later schemars major's `JsonSchema` can
+        // give each derive its own crate path. It takes precedence over
+        // `#[schemars(crate = "...")]`.
+        let mut crate_name_08 = None;
+        for meta_item in get_meta_items(attrs, "schemars08", errors, false) {
+            match &meta_item {
+                Meta::NameValue(m) if m.path.is_ident("crate") => {
+                    if let Ok(p) = parse_lit_into_path(errors, "schemars08", "crate", &m.value) {
+                        if crate_name_08.is_some() {
+                            errors.error_spanned_by(m, "duplicate schemars08 attribute `crate`")
+                        } else {
+                            crate_name_08 = Some(p)
+                        }
+                    }
+                }
+                _ => errors.error_spanned_by(
+                    meta_item.path(),
+                    "schemars08 attribute only supports `crate`",
+                ),
+            }
+        }
+        result.crate_name = crate_name_08.or(result.crate_name);
+
         result.deprecated = attrs.iter().any(|a| a.path().is_ident("deprecated"));
         result.repr = attrs
             .iter()

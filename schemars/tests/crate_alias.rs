@@ -18,3 +18,18 @@ struct Struct {
 fn test_crate_alias() -> TestResult {
     test_default_generated_schema::<Struct>("crate_alias")
 }
+
+#[allow(dead_code)]
+#[derive(not_schemars::JsonSchema)]
+#[schemars08(crate = "not_schemars")]
+#[schemars(crate = "std")]
+struct Struct08 {
+    /// This is a document
+    foo: i32,
+    bar: bool,
+}
+
+#[test]
+fn test_crate_alias_08() -> TestResult {
+    test_default_generated_schema::<Struct08>("crate_alias_08")
+}

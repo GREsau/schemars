@@ -16,7 +16,7 @@ use ast::*;
 use proc_macro2::TokenStream;
 use syn::spanned::Spanned;
 
-#[proc_macro_derive(JsonSchema, attributes(schemars, serde, validate))]
+#[proc_macro_derive(JsonSchema, attributes(schemars, schemars08, serde, validate))]
 pub fn derive_json_schema_wrapper(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = parse_macro_input!(input as syn::DeriveInput);
     derive_json_schema(input, false)
@@ -24,7 +24,7 @@ pub fn derive_json_schema_wrapper(input: proc_macro::TokenStream) -> proc_macro:
         .into()
 }
 
-#[proc_macro_derive(JsonSchema_repr, attributes(schemars, serde))]
+#[proc_macro_derive(JsonSchema_repr, attributes(schemars, schemars08, serde))]
 pub fn derive_json_schema_repr_wrapper(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = parse_macro_input!(input as syn::DeriveInput);
     derive_json_schema(input, true)
