@@ -316,6 +316,8 @@ struct Struct {
 }
 ```
 
+As in garde, each level of `#[garde(inner(...))]` can also be an `Option`, whose schema is the same as the schema of its `Some` value. For example, `#[garde(inner(inner(email)))]` on an `Option<Vec<String>>` field sets `format` on the items of the array schema. This needs the field's type to be written out (not a type alias), and does not apply to `#[schemars(inner(...))]`.
+
 Garde docs: [Inner type validation](https://github.com/jprochazk/garde?tab=readme-ov-file#inner-type-validation)
 
 ## Other Attributes
