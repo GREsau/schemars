@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "option_email": {
+      "format": "email",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "option_vec_email": {
+      "items": {
+        "format": "email",
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "vec_option_str": {
+      "items": {
+        "minLength": 1,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "type": "array"
+    },
+    "vec_option_vec_url": {
+      "items": {
+        "items": {
+          "format": "uri",
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "maxItems": 2,
+      "type": "array"
+    }
+  },
+  "required": [
+    "option_email",
+    "option_vec_email",
+    "vec_option_str",
+    "vec_option_vec_url"
+  ],
+  "title": "GardeInnerOption",
+  "type": "object"
+}

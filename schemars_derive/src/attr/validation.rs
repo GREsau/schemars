@@ -1,5 +1,5 @@
 use proc_macro2::TokenStream;
-use syn::Expr;
+use syn::{Expr, GenericArgument, PathArguments, Type};
 
 use crate::{idents::SCHEMA, schema_exprs::SchemaExpr};
 
@@ -63,14 +63,22 @@ pub struct ValidationAttrs {
     pub required: bool,
     pub format: Option<Format>,
     pub inner: Option<Box<ValidationAttrs>>,
+    /// `inner` from a `#[garde(...)]` attribute. Unlike schemars' own `inner`, garde's `inner` also
+    /// steps into an `Option`, so it needs to know the type of each level.
+    pub garde_inner: Option<Box<ValidationAttrs>>,
 }
 
 impl ValidationAttrs {
-    pub fn add_mutators(&self, expr: &mut SchemaExpr) {
-        self.add_mutators2(&mut expr.mutators, &quote!(&mut #SCHEMA));
+    pub fn add_mutators(&self, expr: &mut SchemaExpr, ty: &Type) {
+        self.add_mutators2(&mut expr.mutators, &quote!(&mut #SCHEMA), Some(ty));
     }
 
-    fn add_mutators2(&self, mutators: &mut Vec<TokenStream>, mut_ref_schema: &TokenStream) {
+    fn add_mutators2(
+        &self,
+        mutators: &mut Vec<TokenStream>,
+        mut_ref_schema: &TokenStream,
+        ty: Option<&Type>,
+    ) {
         if let Some(length) = &self.length {
             Self::add_length_or_range(length, mutators, "string", "Length", mut_ref_schema);
             Self::add_length_or_range(length, mutators, "array", "Items", mut_ref_schema);
@@ -100,14 +108,36 @@ impl ValidationAttrs {
         }
 
         if let Some(inner) = &self.inner {
-            let mut inner_mutators = Vec::new();
-            inner.add_mutators2(&mut inner_mutators, &quote!(inner_schema));
+            Self::add_inner_mutators(inner, mutators, mut_ref_schema, None);
+        }
 
-            if !inner_mutators.is_empty() {
-                mutators.push(quote! {
-                    schemars::_private::apply_inner_validation(#mut_ref_schema, |inner_schema| { #(#inner_mutators)* });
-                });
+        if let Some(garde_inner) = &self.garde_inner {
+            match ty.and_then(option_type_arg) {
+                // The `Some` value of an `Option` has the same schema as the `Option` itself
+                Some(some_ty) => garde_inner.add_mutators2(mutators, mut_ref_schema, Some(some_ty)),
+                None => Self::add_inner_mutators(
+                    garde_inner,
+                    mutators,
+                    mut_ref_schema,
+                    ty.and_then(item_type),
+                ),
             }
+        }
+    }
+
+    fn add_inner_mutators(
+        inner: &ValidationAttrs,
+        mutators: &mut Vec<TokenStream>,
+        mut_ref_schema: &TokenStream,
+        item_ty: Option<&Type>,
+    ) {
+        let mut inner_mutators = Vec::new();
+        inner.add_mutators2(&mut inner_mutators, &quote!(inner_schema), item_ty);
+
+        if !inner_mutators.is_empty() {
+            mutators.push(quote! {
+                schemars::_private::apply_inner_validation(#mut_ref_schema, |inner_schema| { #(#inner_mutators)* });
+            });
         }
     }
 
@@ -208,9 +238,12 @@ impl ValidationAttrs {
 
             "inner" if cx.attr_type != "validate" => {
                 if let Ok(nested_meta) = parse_nested_meta(&meta, cx) {
-                    let inner = self
-                        .inner
-                        .get_or_insert_with(|| Box::new(ValidationAttrs::default()));
+                    let inner = if cx.attr_type == "garde" {
+                        &mut self.garde_inner
+                    } else {
+                        &mut self.inner
+                    };
+                    let inner = inner.get_or_insert_with(|| Box::new(ValidationAttrs::default()));
                     let mut inner_cx = cx.new_nested_meta(nested_meta.into_iter().collect());
                     inner.process_attr(&mut inner_cx);
                 }
@@ -248,7 +281,56 @@ impl ValidationAttrs {
                 regex: None,
                 required: false,
                 inner: None,
+                garde_inner: None,
             }
         )
+    }
+}
+
+/// Returns `T` if `ty` is `Option<T>`.
+fn option_type_arg(ty: &Type) -> Option<&Type> {
+    match ty {
+        Type::Group(group) => option_type_arg(&group.elem),
+        Type::Paren(paren) => option_type_arg(&paren.elem),
+        Type::Path(path) if path.qself.is_none() => {
+            let segment = path.path.segments.last()?;
+            if segment.ident == "Option" {
+                single_type_arg(&segment.arguments)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Returns the type of the items of `ty`, e.g. `T` for `Vec<T>`, `[T; N]` or `&[T]`, if known.
+fn item_type(ty: &Type) -> Option<&Type> {
+    match ty {
+        Type::Group(group) => item_type(&group.elem),
+        Type::Paren(paren) => item_type(&paren.elem),
+        Type::Array(array) => Some(&array.elem),
+        Type::Slice(slice) => Some(&slice.elem),
+        Type::Reference(reference) => item_type(&reference.elem),
+        Type::Path(path) if path.qself.is_none() => {
+            let segment = path.path.segments.last()?;
+            let arg = single_type_arg(&segment.arguments)?;
+            if segment.ident == "Box" {
+                item_type(arg)
+            } else {
+                Some(arg)
+            }
+        }
+        _ => None,
+    }
+}
+
+fn single_type_arg(arguments: &PathArguments) -> Option<&Type> {
+    match arguments {
+        PathArguments::AngleBracketed(args) if args.args.len() == 1 => match &args.args[0] {
+            GenericArgument::Type(ty) => Some(ty),
+            _ => None,
+        },
+        _ => None,
     }
 }

@@ -158,3 +158,73 @@ fn garde_attrs_newtype() {
         .assert_rejects_invalid([GardeAttrNewType(11)])
         .assert_matches_de_roundtrip(arbitrary_values());
 }
+
+// garde's `inner` steps into an `Option` too, which has the same schema as its `Some` value.
+#[derive(JsonSchema, Deserialize, Serialize, Validate)]
+pub struct GardeInnerOption {
+    #[garde(inner(email))]
+    option_email: Option<String>,
+    #[garde(inner(inner(email)))]
+    option_vec_email: Option<Vec<String>>,
+    #[garde(inner(inner(length(min = 1))))]
+    vec_option_str: Vec<Option<String>>,
+    #[garde(length(max = 2), inner(inner(inner(url))))]
+    vec_option_vec_url: Vec<Option<Vec<String>>>,
+}
+
+impl Default for GardeInnerOption {
+    fn default() -> Self {
+        Self {
+            option_email: Some("test@test.test".to_owned()),
+            option_vec_email: Some(vec!["test@test.test".to_owned()]),
+            vec_option_str: vec![Some("a".to_owned()), None],
+            vec_option_vec_url: vec![Some(vec!["http://test.test".to_owned()]), None],
+        }
+    }
+}
+
+impl GardeInnerOption {
+    pub fn invalid_values() -> impl IntoIterator<Item = Self> {
+        static MUTATORS: &[fn(&mut GardeInnerOption)] = &[
+            |v| v.option_email = Some("fail".to_owned()),
+            |v| v.option_vec_email = Some(vec!["fail".to_owned()]),
+            |v| v.vec_option_str = vec![Some(String::new())],
+            |v| v.vec_option_vec_url = vec![Some(vec!["fail".to_owned()])],
+            |v| v.vec_option_vec_url = vec![None, None, None],
+        ];
+        MUTATORS.iter().map(|f| {
+            let mut result = GardeInnerOption::default();
+            f(&mut result);
+            result
+        })
+    }
+}
+
+#[test]
+fn garde_inner_option() {
+    test!(GardeInnerOption)
+        .with_validator(|v| v.validate().is_ok())
+        .assert_snapshot()
+        .assert_allows_ser_roundtrip_default()
+        .assert_rejects_invalid(GardeInnerOption::invalid_values())
+        .assert_matches_de_roundtrip(arbitrary_values());
+}
+
+#[allow(dead_code)]
+#[derive(JsonSchema)]
+#[schemars(rename = "GardeInnerOption")]
+pub struct SchemarsInnerOption {
+    #[schemars(email)]
+    option_email: Option<String>,
+    #[schemars(inner(email))]
+    option_vec_email: Option<Vec<String>>,
+    #[schemars(inner(length(min = 1)))]
+    vec_option_str: Vec<Option<String>>,
+    #[schemars(length(max = 2), inner(inner(url)))]
+    vec_option_vec_url: Vec<Option<Vec<String>>>,
+}
+
+#[test]
+fn schemars_inner_option() {
+    test!(SchemarsInnerOption).assert_identical::<GardeInnerOption>();
+}

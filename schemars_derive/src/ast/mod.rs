@@ -116,7 +116,7 @@ impl Field<'_> {
 
     pub fn add_mutators(&self, expr: &mut SchemaExpr) {
         self.attrs.common.add_mutators(expr);
-        self.attrs.validation.add_mutators(expr);
+        self.attrs.validation.add_mutators(expr, self.ty);
 
         if self.serde_attrs.skip_deserializing() {
             expr.mutators.push(quote! {
