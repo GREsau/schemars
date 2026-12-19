@@ -304,6 +304,20 @@ fn expr_for_external_tagged_enum<'a>(
         schemars::Schema::from(map)
     }));
 
+    let unit_schema = if let Some(default_variant) = unit_variants
+        .iter()
+        .find(|v| v.original.attrs.iter().any(|attr| attr.path().is_ident("default")))
+    {
+        let name = default_variant.name();
+        let mut schema = unit_schema;
+        schema.mutators.push(quote! {
+            #SCHEMA.insert("default".into(), (#name).into());
+        });
+        schema
+    } else {
+        unit_schema
+    };
+
     if complex_variants.is_empty() {
         return unit_schema;
     }

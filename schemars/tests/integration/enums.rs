@@ -401,3 +401,16 @@ fn unit_variants_with_doc_comments() {
             );
         });
 }
+
+#[derive(Default, JsonSchema, Serialize, Deserialize)]
+enum DerivedDefault {
+    Foo,
+    #[default]
+    Bar,
+}
+
+#[test]
+fn derived_enum_default_is_in_schema() {
+    let schema = schemars::schema_for!(DerivedDefault);
+    assert_eq!(schema.as_value().get("default"), Some(&Value::String("Bar".into())));
+}
