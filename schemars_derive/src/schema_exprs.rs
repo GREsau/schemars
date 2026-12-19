@@ -819,6 +819,15 @@ fn field_default_expr(field: &Field, container_has_default: bool) -> Option<Toke
             }
         }
     } else {
-        default_expr
+        quote! {
+            {
+                #default_expr.and_then(|default| {
+                    <#ty as schemars::JsonSchema>::_schemars_private_default_value(
+                        &default,
+                        #GENERATOR.contract().is_serialize(),
+                    ).or_else(|| schemars::_schemars_maybe_to_value!(default))
+                })
+            }
+        }
     })
 }
