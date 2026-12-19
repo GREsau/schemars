@@ -20,3 +20,6 @@ impl JsonSchema for Version {
         })
     }
 }
+
+// Requirements can contain ranges and wildcards, so the Version pattern does not apply.
+forward_impl!(semver1::VersionReq => alloc::string::String);
