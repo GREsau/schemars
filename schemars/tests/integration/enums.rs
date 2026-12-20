@@ -402,15 +402,54 @@ fn unit_variants_with_doc_comments() {
         });
 }
 
-#[derive(Default, JsonSchema, Serialize, Deserialize)]
+#[allow(dead_code)]
+#[derive(Default, JsonSchema)]
 enum DerivedDefault {
     Foo,
     #[default]
     Bar,
 }
 
+#[allow(dead_code)]
+#[derive(Default, JsonSchema, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum DerivedDefaultWithDocsAndComplex {
+    /// Documented default variant
+    #[default]
+    HelloWorld,
+    OtherUnit,
+    Payload(i32),
+}
+
+#[allow(dead_code)]
+#[derive(Default, JsonSchema, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum DerivedDefaultInternalTag {
+    #[default]
+    FirstChoice,
+    SecondChoice {
+        count: u32,
+    },
+}
+
 #[test]
 fn derived_enum_default_is_in_schema() {
     let schema = schemars::schema_for!(DerivedDefault);
-    assert_eq!(schema.as_value().get("default"), Some(&Value::String("Bar".into())));
+    assert_eq!(
+        schema.as_value().get("default"),
+        Some(&Value::String("Bar".into()))
+    );
+
+    let mixed_schema = schemars::schema_for!(DerivedDefaultWithDocsAndComplex);
+    assert_eq!(
+        mixed_schema.as_value().get("default"),
+        Some(&Value::String("helloWorld".into()))
+    );
+    assert_eq!(mixed_schema.as_value().pointer("/oneOf/0/default"), None);
+
+    let internal_schema = schemars::schema_for!(DerivedDefaultInternalTag);
+    assert_eq!(
+        internal_schema.as_value().get("default"),
+        Some(&json!({ "type": "first_choice" }))
+    );
 }

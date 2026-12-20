@@ -21,5 +21,6 @@
       "x-upperType": "OBJECT"
     }
   ],
+  "default": "Unit",
   "x-propertyCount": 0
 }

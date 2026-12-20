@@ -41,5 +41,6 @@
       "deprecated": true
     }
   ],
+  "default": "Unit",
   "deprecated": true
 }

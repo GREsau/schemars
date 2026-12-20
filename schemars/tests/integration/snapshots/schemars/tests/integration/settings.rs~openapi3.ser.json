@@ -87,7 +87,8 @@
             ],
             "additionalProperties": false
           }
-        ]
+        ],
+        "default": "UndocumentedUnit1"
       }
     }
   }
