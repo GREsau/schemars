@@ -122,6 +122,9 @@ pub fn json_schema_for_flatten<T: ?Sized + JsonSchema>(
             if let Some(Value::Array(a)) = schema.remove("enum") {
                 // ...and `"type": "string"`, since the variants are not serialized as strings
                 schema.remove("type");
+                if schema.get("default").is_some_and(Value::is_string) {
+                    schema.remove("default");
+                }
                 return Some(a);
             }
         }
@@ -132,6 +135,9 @@ pub fn json_schema_for_flatten<T: ?Sized + JsonSchema>(
         if first.get("type").and_then(Value::as_str) == Some("string") {
             if let Some(Value::Array(a)) = first.remove("enum") {
                 one_of.remove(0);
+                if schema.get("default").is_some_and(Value::is_string) {
+                    schema.remove("default");
+                }
                 return Some(a);
             }
         }
@@ -139,6 +145,7 @@ pub fn json_schema_for_flatten<T: ?Sized + JsonSchema>(
         None
     }
 
+    #[allow(clippy::used_underscore_items)]
     inner(
         T::_schemars_private_non_optional_json_schema(generator),
         T::_schemars_private_is_option() && !required,

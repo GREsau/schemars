@@ -262,18 +262,53 @@ fn expr_for_enum(
         return quote!(schemars::Schema::from(false)).into();
     }
     let deny_unknown_fields = cattrs.deny_unknown_fields();
-    let variants = variants.iter();
 
-    match cattrs.tag() {
-        TagType::External => expr_for_external_tagged_enum(cont, variants, deny_unknown_fields),
-        TagType::None => expr_for_untagged_enum(cont, variants, deny_unknown_fields),
+    let mut schema_expr = match cattrs.tag() {
+        TagType::External => {
+            expr_for_external_tagged_enum(cont, variants.iter(), deny_unknown_fields)
+        }
+        TagType::None => expr_for_untagged_enum(cont, variants.iter(), deny_unknown_fields),
         TagType::Internal { tag } => {
-            expr_for_internal_tagged_enum(cont, variants, tag, deny_unknown_fields)
+            expr_for_internal_tagged_enum(cont, variants.iter(), tag, deny_unknown_fields)
         }
-        TagType::Adjacent { tag, content } => {
-            expr_for_adjacent_tagged_enum(cont, variants, tag, content, deny_unknown_fields)
-        }
+        TagType::Adjacent { tag, content } => expr_for_adjacent_tagged_enum(
+            cont,
+            variants.iter(),
+            tag,
+            content,
+            deny_unknown_fields,
+        ),
+    };
+
+    if let Some(default_variant) = variants.iter().find(|v| {
+        v.is_unit()
+            && v.attrs.with.is_none()
+            && v.serde_attrs.serialize_with().is_none()
+            && v.original
+                .attrs
+                .iter()
+                .any(|attr| attr.path().is_ident("default") && matches!(attr.meta, syn::Meta::Path(_)))
+    }) {
+        let name = default_variant.name();
+        let default_value = if default_variant.serde_attrs.untagged() {
+            quote!(schemars::_private::serde_json::Value::Null)
+        } else {
+            match cattrs.tag() {
+                TagType::External => quote!((#name).into()),
+                TagType::None => quote!(schemars::_private::serde_json::Value::Null),
+                TagType::Internal { tag } | TagType::Adjacent { tag, .. } => {
+                    quote!(schemars::_private::serde_json::json!({ #tag: #name }))
+                }
+            }
+        };
+        schema_expr
+            .mutators
+            .push(default_variant.with_contract_check(quote! {
+                #SCHEMA.insert("default".into(), #default_value);
+            }));
     }
+
+    schema_expr
 }
 
 fn expr_for_external_tagged_enum<'a>(
