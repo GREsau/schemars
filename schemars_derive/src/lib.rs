@@ -149,6 +149,31 @@ fn derive_json_schema(mut input: syn::DeriveInput, repr: bool) -> syn::Result<To
         schema_exprs::expr_for_container(&cont)
     };
 
+    let default_value = match &cont.data {
+        ast::Data::Enum(variants) => {
+            let arms = variants.iter().filter(|v| v.is_unit()).map(|v| {
+                let ident = &v.ident;
+                let ser_name = v.serde_attrs.name().serialize_name();
+                let de_name = v.serde_attrs.name().deserialize_name();
+                quote! {
+                    Self::#ident => Some(if _serialize { #ser_name } else { #de_name }.into()),
+                }
+            });
+            quote! {
+                fn _schemars_private_default_value(
+                    value: &Self,
+                    _serialize: bool,
+                ) -> Option<schemars::_private::serde_json::Value> {
+                    match value {
+                        #(#arms)*
+                        _ => None,
+                    }
+                }
+            }
+        }
+        ast::Data::Struct(_, _) => TokenStream::new(),
+    };
+
     let inline = cont.attrs.inline;
 
     Ok(quote! {
@@ -169,6 +194,8 @@ fn derive_json_schema(mut input: syn::DeriveInput, repr: bool) -> syn::Result<To
                 fn json_schema(#GENERATOR: &mut schemars::SchemaGenerator) -> schemars::Schema {
                     #schema_expr
                 }
+
+                #default_value
 
                 fn inline_schema() -> bool {
                     #inline

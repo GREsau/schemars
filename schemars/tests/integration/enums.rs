@@ -401,3 +401,28 @@ fn unit_variants_with_doc_comments() {
             );
         });
 }
+
+#[derive(Default, JsonSchema, Serialize, Deserialize)]
+#[schemars(rename_all = "camelCase")]
+enum DefaultVariant {
+    #[default]
+    HelloWorld,
+    Other,
+}
+
+#[derive(JsonSchema, Serialize, Deserialize)]
+struct StructWithRenamedDefault {
+    #[schemars(default)]
+    value: DefaultVariant,
+}
+
+#[test]
+fn default_value_uses_schemars_variant_name() {
+    let schema = schemars::schema_for!(StructWithRenamedDefault);
+    assert_eq!(
+        schema
+            .as_value()
+            .pointer("/properties/value/default"),
+        Some(&Value::String("helloWorld".to_owned()))
+    );
+}

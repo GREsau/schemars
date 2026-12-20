@@ -188,4 +188,12 @@ pub trait JsonSchema {
     fn _schemars_private_is_option() -> bool {
         false
     }
+
+    #[doc(hidden)]
+    fn _schemars_private_default_value(
+        _value: &Self,
+        _serialize: bool,
+    ) -> Option<serde_json::Value> {
+        None
+    }
 }
