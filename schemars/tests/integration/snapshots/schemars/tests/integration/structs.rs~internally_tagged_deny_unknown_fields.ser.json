@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "bar": {
+      "type": "boolean"
+    },
+    "foo": {
+      "type": "string"
+    },
+    "type": {
+      "const": "renamed",
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "foo",
+    "bar"
+  ],
+  "title": "renamed",
+  "type": "object"
+}
