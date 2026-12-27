@@ -45,7 +45,7 @@ mod schema_with;
 mod semver;
 mod settings;
 mod skip;
-#[cfg(feature = "smallvec1")]
+#[cfg(any(feature = "smallvec1", feature = "smallvec2"))]
 mod smallvec;
 #[cfg(any(feature = "smol_str02", feature = "smol_str03"))]
 mod smol_str;
