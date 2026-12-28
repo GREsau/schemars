@@ -85,6 +85,9 @@ mod semver1;
 #[cfg(feature = "smallvec1")]
 forward_impl!((<A: smallvec1::Array> crate::JsonSchema for smallvec1::SmallVec<A> where A::Item: crate::JsonSchema) => alloc::vec::Vec<A::Item>);
 
+#[cfg(feature = "smallvec2")]
+forward_impl!((<const CAP: usize, T: crate::JsonSchema> crate::JsonSchema for smallvec2::SmallVec<T, CAP>) => alloc::vec::Vec<T>);
+
 #[cfg(feature = "smol_str02")]
 forward_impl!(smol_str02::SmolStr => alloc::string::String);
 
