@@ -6,10 +6,14 @@
     clippy::cargo,
     clippy::pedantic,
     clippy::exhaustive_structs,
-    clippy::exhaustive_enums,
+    clippy::exhaustive_enums
 )]
-#![allow(clippy::wildcard_imports, clippy::missing_errors_doc)]
-#![expect(clippy::used_underscore_items, clippy::deprecated_attributes_without_since)]
+#![allow(
+    clippy::wildcard_imports,
+    clippy::missing_errors_doc,
+    clippy::used_underscore_items,
+    clippy::deprecated_attributes_without_since
+)]
 #![doc = include_str!("../README.md")]
 #![no_std]
 
