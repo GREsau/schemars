@@ -680,10 +680,7 @@ fn json_pointer_mut<'a>(
 /// let v: &dyn GenTransform = &MyTransform;
 /// assert!(v.is::<MyTransform>());
 /// ```
-#[expect(
-    clippy::deprecated_attributes_without_since,
-    reason = "hidden/undocumented API"
-)]
+#[allow(clippy::deprecated_attributes_without_since)] // hidden/undocumented API
 pub trait GenTransform: Transform + DynClone + Any + Send {
     #[deprecated = "Only to support pre-1.86 rustc"]
     #[doc(hidden)]
