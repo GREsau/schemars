@@ -99,16 +99,16 @@ pub fn find_trait_bounds<'a>(orig_generics: &'a syn::Generics, cont: &mut Contai
 
 fn needs_jsonschema_bound(field: &Field, variant: Option<&Variant>) -> bool {
     if let Some(variant) = variant {
-        if variant.serde_attrs.skip_deserializing() && variant.serde_attrs.skip_serializing() {
+        let skip_variant =
+            variant.serde_attrs.skip_deserializing() && variant.serde_attrs.skip_serializing();
+        if skip_variant {
             return false;
         }
     }
 
-    if field.serde_attrs.skip_deserializing() && field.serde_attrs.skip_serializing() {
-        return false;
-    }
+    let skip_field = field.serde_attrs.skip_deserializing() && field.serde_attrs.skip_serializing();
 
-    true
+    !skip_field
 }
 
 struct FindTyParams<'ast> {

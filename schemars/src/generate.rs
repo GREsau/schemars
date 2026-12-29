@@ -7,9 +7,9 @@ There are two main types in this module:
 * [`SchemaGenerator`], which manages the generation of a schema document.
 */
 
+use crate::_alloc_prelude::*;
 use crate::consts::meta_schemas;
 use crate::Schema;
-use crate::_alloc_prelude::*;
 use crate::{transform::*, JsonSchema};
 use alloc::collections::{BTreeMap, BTreeSet};
 use core::{any::Any, fmt::Debug};
@@ -680,6 +680,10 @@ fn json_pointer_mut<'a>(
 /// let v: &dyn GenTransform = &MyTransform;
 /// assert!(v.is::<MyTransform>());
 /// ```
+#[expect(
+    clippy::deprecated_attributes_without_since,
+    reason = "hidden/undocumented API"
+)]
 pub trait GenTransform: Transform + DynClone + Any + Send {
     #[deprecated = "Only to support pre-1.86 rustc"]
     #[doc(hidden)]
