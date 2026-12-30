@@ -78,12 +78,27 @@ pub fn expr_for_container(cont: &Container) -> SchemaExpr {
             Data::Struct(Style::Unit, _) => expr_for_unit_struct(),
             Data::Struct(Style::Newtype, fields) => expr_for_newtype_struct(cont, &fields[0]),
             Data::Struct(Style::Tuple, fields) => expr_for_tuple_struct(cont, fields),
-            Data::Struct(Style::Struct, fields) => expr_for_struct(
-                cont,
-                fields,
-                cont.serde_attrs.default(),
-                cont.serde_attrs.deny_unknown_fields(),
-            ),
+            Data::Struct(Style::Struct, fields) => {
+                let mut schema_expr = expr_for_struct(
+                    cont,
+                    fields,
+                    cont.serde_attrs.default(),
+                    cont.serde_attrs.deny_unknown_fields(),
+                );
+
+                // `#[serde(tag = "...")]` on a struct makes serde write the struct's name under
+                // the given key when serializing. Deserialization ignores that key.
+                if let TagType::Internal { tag } = cont.serde_attrs.tag() {
+                    let name = cont.serde_attrs.name().serialize_name();
+                    schema_expr.mutators.push(quote! {
+                        if #GENERATOR.contract().is_serialize() {
+                            schemars::_private::apply_internal_enum_variant_tag(&mut #SCHEMA, #tag, #name, false);
+                        }
+                    });
+                }
+
+                schema_expr
+            }
             Data::Enum(variants) => expr_for_enum(cont, variants, &cont.serde_attrs),
         };
 

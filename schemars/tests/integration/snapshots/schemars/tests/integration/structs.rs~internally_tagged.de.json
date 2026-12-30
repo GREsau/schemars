@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "bar": {
+      "type": "boolean"
+    },
+    "foo": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "foo",
+    "bar"
+  ],
+  "title": "InternallyTagged",
+  "type": "object"
+}

@@ -89,6 +89,59 @@ fn deny_unknown_fields() {
 }
 
 #[derive(JsonSchema, Deserialize, Serialize, Default)]
+#[serde(tag = "type")]
+struct InternallyTagged {
+    foo: String,
+    bar: bool,
+}
+
+#[test]
+fn internally_tagged() {
+    test!(InternallyTagged)
+        .assert_snapshot()
+        .assert_allows_ser_roundtrip_default()
+        .assert_allows_de_roundtrip([
+            json!({
+                "type": "InternallyTagged",
+                "foo": "",
+                "bar": true
+            }),
+            json!({
+                "foo": "",
+                "bar": true
+            }),
+        ])
+        .assert_matches_de_roundtrip(arbitrary_values())
+        .custom(|schema, contract| {
+            if contract.is_serialize() {
+                assert_eq!(
+                    schema.get("properties").and_then(|p| p.get("type")),
+                    Some(&json!({
+                        "type": "string",
+                        "const": "InternallyTagged"
+                    }))
+                );
+                assert_eq!(schema.get("required"), Some(&json!(["type", "foo", "bar"])));
+            }
+        });
+}
+
+#[derive(JsonSchema, Deserialize, Serialize, Default)]
+#[serde(tag = "type", rename = "renamed", deny_unknown_fields)]
+struct InternallyTaggedDenyUnknownFields {
+    foo: String,
+    bar: bool,
+}
+
+#[test]
+fn internally_tagged_deny_unknown_fields() {
+    test!(InternallyTaggedDenyUnknownFields)
+        .assert_snapshot()
+        .assert_allows_ser_roundtrip_default()
+        .assert_matches_de_roundtrip(arbitrary_values());
+}
+
+#[derive(JsonSchema, Deserialize, Serialize, Default)]
 #[schemars(example = PropertyOrder::default(), extend("x-custom" = PropertyOrder::default()))]
 struct PropertyOrder {
     #[serde(rename = "$defs")]
