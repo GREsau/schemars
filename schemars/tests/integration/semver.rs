@@ -1,5 +1,5 @@
 use crate::prelude::*;
-use semver1::Version;
+use semver1::{Version, VersionReq};
 
 #[test]
 fn semver() {
@@ -29,4 +29,16 @@ fn semver() {
             .map(Value::from),
         )
         .assert_matches_de_roundtrip(arbitrary_values());
+}
+
+#[test]
+fn version_req() {
+    test!(VersionReq)
+        .assert_identical::<String>()
+        .assert_allows_de_roundtrip(
+            ["*", "^1.2", ">=1.2.3, <2", "=1.0.0-rc.1"]
+                .into_iter()
+                .map(Value::from),
+        )
+        .assert_rejects_de([Value::Null, Value::from(1)]);
 }
